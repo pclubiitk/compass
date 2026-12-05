@@ -155,7 +155,7 @@ export default function ProfilePage() {
       } else {
         toast.error("Invalid Session. Redirecting to login.");
         // After login again direct to profile
-        router.push("/login?callbackUrl%2Fprofile");
+        router.push("/login?callbackUrl=%2Fprofile");
       }
     } catch (err) {
       console.log(err);
