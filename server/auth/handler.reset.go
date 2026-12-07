@@ -6,6 +6,7 @@ import (
 	plmodel "compass/model/puppylove"
 	ppy "compass/puppylove"
 	"compass/workers"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -107,35 +108,43 @@ func resetPasswordHandler(c *gin.Context) {
 		return
 	}
 
+	// One generic message for every token failure so responses do not reveal account state.
+	invalidReset := func() {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired reset link"})
+	}
+
 	var user model.User
 	// Find user by ID
 	if err := connections.DB.Model(model.User{}).Preload("Profile").Where("user_id = ?", req.UserID).First(&user).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "User not found"})
+		invalidReset()
+		return
+	}
+
+	// An unverified account only ever holds the 6-digit signup OTP in VerificationToken
+	// (forgotPasswordHandler never issues reset tokens to unverified users), so it must
+	// never be usable to set a password.
+	if !user.IsVerified {
+		invalidReset()
 		return
 	}
 
 	// Verify token format "token<>expiry"
 	tokenSplit := strings.Split(user.VerificationToken, "<>")
 	if len(tokenSplit) != 2 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid token format or no token pending"})
+		invalidReset()
 		return
 	}
 
 	// Verify expiry
 	expiryTime, err := time.Parse(time.RFC3339, tokenSplit[1])
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid token time"})
+	if err != nil || time.Now().After(expiryTime) {
+		invalidReset()
 		return
 	}
 
-	if time.Now().After(expiryTime) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Reset token has expired"})
-		return
-	}
-
-	// Verify token content
-	if tokenSplit[0] != req.Token {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reset token"})
+	// Verify token content (constant time)
+	if subtle.ConstantTimeCompare([]byte(tokenSplit[0]), []byte(req.Token)) != 1 {
+		invalidReset()
 		return
 	}
 

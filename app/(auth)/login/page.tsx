@@ -8,6 +8,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useGContext } from "@/components/ContextProvider";
+import { resolveLoginCallback } from "@/lib/safeRedirect";
 import {
   Card,
   CardContent,
@@ -28,10 +29,13 @@ function LoginPageHolder() {
 
   // To redirect to the initiator page setup, extract the url of previous page
   const searchParams = useSearchParams();
-  const callbackUrl =
-    searchParams.get("callbackUrl") ||
-    process.env.NEXT_PUBLIC_PROFILE_URL ||
-    "/";
+  // ?next=<key> picks a destination we define; ?callbackUrl= only accepts a relative path.
+  // Never redirect to a URL taken from the query string (open redirect).
+  const callbackUrl = resolveLoginCallback(
+    searchParams.get("next"),
+    searchParams.get("callbackUrl"),
+    process.env.NEXT_PUBLIC_PROFILE_URL || "/",
+  );
 
   useEffect(() => {
     if (isLoggedIn) router.replace(callbackUrl);

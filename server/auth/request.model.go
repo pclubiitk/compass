@@ -60,6 +60,6 @@ type ForgotPasswordRequest struct {
 
 type ResetPasswordRequest struct {
 	UserID   string `json:"id" binding:"required,uuid"`
-	Token    string `json:"token" binding:"required"`
+	Token    string `json:"token" binding:"required,uuid"` // reset tokens are UUIDs; signup OTPs are 6 digits and must be rejected
 	Password string `json:"password" binding:"required,min=8"`
 }
