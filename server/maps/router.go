@@ -20,6 +20,8 @@ func Router(r *gin.Engine) {
 		maps.GET("/reviews/:id/:page", reviewProvider)    // provide the reviews of the location id, most recent 50, if there are more do the pagination
         maps.GET("/location/fuzzy", FuzzySearchLocationsHandler)
         maps.GET("/notice/fuzzy", FuzzySearchNoticesHandler)
+		maps.GET("/amenities/nearby", nearbyAmenitiesHandler) // places of a category near lat/lng, nearest first, with open-now status
+		maps.GET("/location/:id/hours", locationHoursProvider) // weekly opening hours of an approved location
 		// WebCal / ICS feed — public, token-authenticated (no session cookie required).
 		// External calendar apps (Google, Apple, Outlook) poll this URL directly.
 		maps.GET("/calendar/:token", calendarFeedHandler)
@@ -62,6 +64,7 @@ func Router(r *gin.Engine) {
 		admin.DELETE("/deleteNotice/:id", deleteNotice)
 		admin.PUT("/editNotice/:id", editNotice)
 		admin.PUT("/editLocation/:id", editLocation)
+		admin.PUT("/location/:id/hours", setLocationHours) // replace a location's weekly opening hours
 		// TODO: add a env reload route for admin
 	}
 }
