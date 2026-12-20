@@ -58,6 +58,7 @@ func Router(r *gin.Engine) {
 		profile.GET("", getProfileHandler)
 		profile.POST("", updateProfile)
 		profile.POST("/pfp", UploadProfileImage)
+		profile.DELETE("/pfp", DeleteProfileImage)
 		profile.GET("/oa", autoC)
 	}
 

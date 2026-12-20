@@ -3,8 +3,18 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Map, LogOut, Camera, Info, UserSearch, Megaphone } from "lucide-react";
+import { Search, Map, LogOut, Camera, Info, Trash2, UserSearch, Megaphone } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useGContext } from "@/components/ContextProvider";
@@ -16,10 +26,12 @@ import { useState, useEffect } from "react";
 export function SocialProfileCard({
   email,
   userID,
+  hasProfilePhoto,
   onProfileUpdate,
 }: {
   email: string;
   userID?: string;
+  hasProfilePhoto: boolean;
   onProfileUpdate?: () => void;
 }) {
   const router = useRouter();
@@ -31,7 +43,14 @@ export function SocialProfileCard({
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [hasProfileImage, setHasProfileImage] = useState(hasProfilePhoto);
   const [timestamp, setTimestamp] = useState(Date.now());
+
+  useEffect(() => {
+    setHasProfileImage(hasProfilePhoto);
+  }, [hasProfilePhoto]);
 
   // Background Image Logic Construction
   const imageUrls: string[] = [];
@@ -74,6 +93,7 @@ export function SocialProfileCard({
 
       if (res.ok) {
         toast.success("Profile image updated!");
+        setHasProfileImage(true);
         setTimestamp(Date.now());
         onProfileUpdate?.();
       } else {
@@ -83,6 +103,34 @@ export function SocialProfileCard({
       toast.error("Error uploading image");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      setDeleting(true);
+      const res = await fetch(`${BACKEND_URL}/api/profile/pfp`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || "Failed to remove profile image");
+        return;
+      }
+
+      setHasProfileImage(false);
+      setPreview(null);
+      setSelectedImage(null);
+      setTimestamp(Date.now());
+      setDeleteDialogOpen(false);
+      toast.success("Profile image removed.");
+      onProfileUpdate?.();
+    } catch {
+      toast.error("Failed to remove profile image");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -140,7 +188,9 @@ export function SocialProfileCard({
               src={
                 preview
                   ? preview
-                  : `${process.env.NEXT_PUBLIC_ASSET_URL}/pfp/${userID}.webp?t=${timestamp}`
+                  : hasProfileImage
+                    ? `${process.env.NEXT_PUBLIC_ASSET_URL}/pfp/${userID}.webp?t=${timestamp}`
+                    : undefined
               }
               className="object-cover"
             />
@@ -148,6 +198,40 @@ export function SocialProfileCard({
               {email ? email.slice(0, 2).toUpperCase() : "NA"}
             </AvatarFallback>
           </Avatar>
+
+          {hasProfileImage && (
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Remove profile image"
+                  className="absolute inset-0 h-full w-full rounded-full !bg-slate-500/70 !text-red-600 opacity-0 backdrop-brightness-75 backdrop-grayscale transition-opacity duration-200 group-hover:opacity-100 hover:!bg-slate-500/75"
+                >
+                  <Trash2 className="h-8 w-8" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Remove profile image?</DialogTitle>
+                  <DialogDescription>
+                    Your profile will use its default avatar until you upload a new image.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline" disabled={deleting}>
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
+                    {deleting ? "Removing..." : "Remove image"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
 
           {/* Camera icon at the bottom of the avatar */}
           <label

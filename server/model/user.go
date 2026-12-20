@@ -1,6 +1,7 @@
 package model
 
-import (	"compass/model/puppylove"
+import (
+	"compass/model/puppylove"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,6 +28,7 @@ type User struct {
 	UserID            uuid.UUID `gorm:"type:uuid;default:gen_random_uuid();primaryKey"`
 	Email             string    `gorm:"unique" json:"email"`
 	ProfilePic        bool      `json:"profilePic"`
+	ProfilePicRemoved bool      `json:"-"`
 	Password          string    `json:"password"`
 	IsVerified        bool      `json:"-"`
 	VerificationToken string    `json:"-"` //erased after verification
