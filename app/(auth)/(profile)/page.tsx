@@ -40,8 +40,9 @@ export type Profile = {
 };
 
 export type UserData = {
-  role: number;
-  profile: Profile;
+	role: number;
+	profilePic: boolean;
+	profile: Profile;
   ContributedLocations: LocationCardProps["location"][];
   ContributedReview: Review[];
   ContributedNotice: any[];
@@ -218,6 +219,7 @@ export default function ProfilePage() {
           <SocialProfileCard
             email={profile.email}
             userID={profile.UserID}
+            hasProfilePhoto={userData.profilePic}
             onProfileUpdate={fetchProfile}
           />
           <div className="h-3"></div>
