@@ -37,5 +37,29 @@ pip install psycopg2-binary
 python parse.py
 ```
 
-All valid location entries will be inserted with status `approved` and contributor `admin`.
+Preview first (nothing is saved):
+
+```bash
+python parse.py --dry-run
+```
+
+All valid location entries are inserted with status `approved` and the user in `CONTRIBUTED_BY` as contributor (it must exist in the `users` table).
+
+### Categories (Near Me amenities)
+
+Places are given an amenities `location_type` from their OpenStreetMap tags and name:
+
+| Rule | location_type |
+|---|---|
+| name contains "Mess" | `mess` |
+| name contains "Canteen" | `canteen` |
+| `amenity` restaurant, fast_food, cafe, food_court, ice_cream or `shop` bakery, pastry, confectionery, dairy, ice_cream | `food_outlet` |
+| `shop` bicycle or `amenity` bicycle_rental, bicycle_repair_station | `cycle` |
+| anything else | `location_type` (uncategorised) |
+
+Unnamed bicycle shops are imported as "Cycle Shop".
+
+### Running it again
+
+The script is safe to re-run. A place with the same name and position (within about 1 m) is not inserted again. If it is still uncategorised and now matches a rule, its type is updated; types set by an admin are left alone. Each place is handled on its own, so one bad entry does not stop the rest.
 

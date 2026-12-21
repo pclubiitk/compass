@@ -271,7 +271,10 @@ export default function AddLocationDrawer({
               <SelectContent>
                 <SelectItem value="lecturehall">Lecture Hall</SelectItem>
                 <SelectItem value="hostel">Hostel</SelectItem>
-                <SelectItem value="food">Food & Dining</SelectItem>
+                <SelectItem value="canteen">Canteen</SelectItem>
+                <SelectItem value="mess">Mess</SelectItem>
+                <SelectItem value="food_outlet">Food Outlet</SelectItem>
+                <SelectItem value="cycle">Cycle Shop</SelectItem>
                 <SelectItem value="admin">Admin Block</SelectItem>
                 <SelectItem value="recreation">Recreation</SelectItem>
                 <SelectItem value="other">Other</SelectItem>

@@ -23,6 +23,9 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
   const { isLoggedIn } = useGContext();
   const isLocationPage = pathname?.startsWith("/location");
   const isNoticeboardPage = pathname?.startsWith("/noticeboard");
+  const isNearMePage = pathname?.startsWith("/nearme");
+  // Full pages scroll on their own background instead of floating over the map.
+  const isFullPage = isLocationPage || isNoticeboardPage || isNearMePage;
   const isMainPage = pathname === "/" || pathname === "/maps";
 
   // Trigger drawer open globally when "Add Location" pressed
@@ -62,7 +65,7 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
     <FeatureGuard feature="maps">
       <div className="relative h-screen w-screen overflow-hidden bg-gray-50">
       {/* Only render old Map component when NOT on main page or noticeboard */}
-      {!isMainPage && !isNoticeboardPage && memoMap}
+      {!isMainPage && !isNoticeboardPage && !isNearMePage && memoMap}
 
       {/* Render Drawer outside Map React tree for isolation */}
       {typeof window !== "undefined" &&
@@ -82,12 +85,12 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
         )}
 
       <div
-        className={`absolute inset-0 z-30 ${isLocationPage || isNoticeboardPage
+        className={`absolute inset-0 z-30 ${isFullPage
           ? "overflow-y-auto pointer-events-auto bg-gray-50/50 dark:bg-zinc-950/50"
           : "pointer-events-none"
           }`}
       >
-        <div className={isLocationPage || isNoticeboardPage ? "min-h-full" : "pointer-events-auto"}>
+        <div className={isFullPage ? "min-h-full" : "pointer-events-auto"}>
           {children}
         </div>
       </div>

@@ -3,6 +3,7 @@ export function UnderWorkPage({ featureName }: { featureName: string }) {
     maps: "Maps & Locations",
     noticeboard: "Noticeboard",
     location: "Location Details",
+    amenities: "Near Me",
     admin: "Admin Dashboard",
   };
 

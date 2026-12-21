@@ -43,6 +43,7 @@ func dbConnection() {
 		&model.Profile{},
 		&model.ChangeLog{},
 		&model.UserEvent{},
+		&model.LocationHours{},
 		&puppylove.PuppyLoveConfig{},
 		&puppylove.PuppyLoveProfile{},
 		&puppylove.ReturnHearts{},
@@ -56,5 +57,9 @@ func dbConnection() {
 	}
 	DB.Exec("CREATE EXTENSION IF NOT EXISTS pgcrypto")
 	DB.Exec("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+	// Amenities "near me": filters approved locations by lower-cased type.
+	if err := DB.Exec("CREATE INDEX IF NOT EXISTS idx_locations_status_type ON locations (status, LOWER(location_type))").Error; err != nil {
+		logrus.Error("Failed to create locations status/type index: ", err)
+	}
 	logrus.Info("Connected to database")
 }

@@ -57,7 +57,13 @@ interface EditLocationModalProps {
 const LOCATION_TYPES = [
   { value: "lecturehall", label: "Lecture Hall" },
   { value: "hostel", label: "Hostel" },
-  { value: "food", label: "Food & Dining" },
+  { value: "canteen", label: "Canteen" },
+  { value: "mess", label: "Mess" },
+  { value: "food_outlet", label: "Food Outlet" },
+  { value: "cycle", label: "Cycle Shop" },
+  // Older locations use "food"; kept so they still show their category here.
+  // Admins can move them to Canteen, Mess or Food Outlet.
+  { value: "food", label: "Food & Dining (old)" },
   { value: "admin", label: "Admin Block" },
   { value: "recreation", label: "Recreation" },
   { value: "other", label: "Other" },
