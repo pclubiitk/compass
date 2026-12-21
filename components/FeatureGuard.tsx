@@ -2,7 +2,7 @@
 
 import { UnderWorkPage } from "./UnderWorkPage";
 
-type FeatureType = "maps" | "noticeboard" | "location";
+type FeatureType = "maps" | "noticeboard" | "location" | "amenities";
 
 type FeatureStatus = {
   [key in FeatureType]: boolean;
@@ -13,6 +13,7 @@ const getFeatureStatus = (): FeatureStatus => {
     maps: process.env.NEXT_PUBLIC_MAPS_ENABLED !== "false",
     noticeboard: process.env.NEXT_PUBLIC_NOTICEBOARD_ENABLED !== "false",
     location: process.env.NEXT_PUBLIC_LOCATION_ENABLED !== "false",
+    amenities: process.env.NEXT_PUBLIC_AMENITIES_ENABLED !== "false",
   };
 };
 

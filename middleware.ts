@@ -59,7 +59,7 @@ export async function middleware(request: NextRequest) {
     "/privacy-policy",
   ];
 
-  const ALLOWED_WITHOUT_COOKIES = ["/maps", "/location"];
+  const ALLOWED_WITHOUT_COOKIES = ["/maps", "/location", "/nearme"];
 
   const isPublicPath = PUBLIC_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
