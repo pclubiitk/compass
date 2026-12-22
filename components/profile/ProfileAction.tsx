@@ -16,14 +16,14 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation"
 
 export function AlertDeleteProfileInfo() {
-  const { setGlobalLoading } = useGContext();
+  const { setGlobalLoading, refreshSession } = useGContext();
   const router = useRouter()
 
   const deleteProfileData = async () => {
     try {
       setGlobalLoading(true);
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SEARCH_SERVER}/api/search/`,
+        `/api/search/`,
         {
           method: "DELETE",
           headers: {
@@ -33,6 +33,7 @@ export function AlertDeleteProfileInfo() {
         }
       );
 
+      if (response.ok) refreshSession();
       if (!response.ok) {
         throw new Error("Failed to delete profile");
       }
@@ -72,7 +73,7 @@ export function AlertDeleteProfileInfo() {
             This will also delete your profile from{" "}
             <a
               className="underline"
-              href="https://search.pclub.in"
+              href="/students"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -133,14 +134,14 @@ export function AlertVisibilityProfileInfo({
   currentVisibility,
   onVisibilityChange
 }: AlertVisibilityProps) {
-  const { setGlobalLoading } = useGContext();
+  const { setGlobalLoading, refreshSession } = useGContext();
 
   const toggleVisibility = async () => {
     const nextState = !currentVisibility; // next state
     try {
       setGlobalLoading(true);
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SEARCH_SERVER}/api/search/toggleVisibility`,
+        `/api/search/toggleVisibility`,
         {
           method: "POST",
           headers: {
@@ -151,6 +152,7 @@ export function AlertVisibilityProfileInfo({
         }
       );
 
+      if (response.ok) refreshSession();
       if (!response.ok) {
         throw new Error("Failed to update visibility");
       }

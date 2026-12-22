@@ -212,7 +212,7 @@ export default function AdminMap() {
     // Calling backend if query not found in cache
     const res = await fetch(
       `${
-        process.env.NEXT_PUBLIC_MAPS_URL
+        ""
       }/api/maps/location/fuzzy?query=${encodeURIComponent(searchQuery)}`,
     );
     const data = await res.json();

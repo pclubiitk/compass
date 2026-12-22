@@ -38,7 +38,7 @@ export function useLocations() {
         ? `?since=${encodeURIComponent(cachedTime)}`
         : "";
       // Call the incremental endpoint. Returns { locations: [], deleted: [], lastFetchTime: ... }
-      const url = `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/locations/incremental${sinceParam}`;
+      const url = `/api/maps/locations/incremental${sinceParam}`;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch locations");
       return res.json();

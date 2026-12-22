@@ -30,21 +30,21 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <SWRProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <GlobalContextProvider>
+          <GlobalContextProvider>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="system"
+              enableSystem
+              disableTransitionOnChange
+            >
               <main>
                 <GlobalLoader />
                 {children}
                 <InstallPWA />
                 <InstallPWASafari />
               </main>
-            </GlobalContextProvider>
-          </ThemeProvider>
+            </ThemeProvider>
+          </GlobalContextProvider>
           <Toaster />
           
         </SWRProvider>

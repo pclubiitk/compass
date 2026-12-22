@@ -44,7 +44,7 @@ export function Step2Verify({ userID, onSuccess }: Step2VerifyProps) {
     setIsLoading(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/auth/verify?token=${token}&userID=${currentUserID}`,
+        `/api/auth/verify?token=${token}&userID=${currentUserID}`,
         {
           method: "GET",
           credentials: "include",

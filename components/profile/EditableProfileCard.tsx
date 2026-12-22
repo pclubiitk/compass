@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, ChangeEvent } from "react";
+import { useGContext } from "@/components/ContextProvider";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -35,6 +36,7 @@ export function EditableProfileCard({
   onUpdate: () => void;
 }) {
   const [isEditing, setIsEditing] = useState(false);
+  const { refreshSession } = useGContext();
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<Profile>>(profile);
   const visibility = profile.visibility;
@@ -69,7 +71,7 @@ export function EditableProfileCard({
     setIsSaving(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/profile`,
+        `/api/profile`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -82,6 +84,7 @@ export function EditableProfileCard({
         toast.success("Profile updated!");
         setIsEditing(false);
         onUpdate();
+        refreshSession();
       } else {
         toast.error(data.error || "Failed to update.");
       }

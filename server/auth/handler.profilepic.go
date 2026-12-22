@@ -15,7 +15,7 @@ import (
 
 func UploadProfileImage(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 10<<20) // 10MB hard cap
-	
+
 	userIDRaw, exists := c.Get("userID")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -64,7 +64,10 @@ func UploadProfileImage(c *gin.Context) {
 	}
 
 	// Update the user proflie in the database
-	if err := connections.DB.Model(&model.User{}).Where("user_id = ?", userID).Update("profile_pic", true).Error; err != nil {
+	if err := connections.DB.Model(&model.User{}).Where("user_id = ?", userID).Updates(map[string]any{
+		"profile_pic":         true,
+		"profile_pic_removed": false,
+	}).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update profile"})
 		return
 	}
@@ -72,4 +75,40 @@ func UploadProfileImage(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Profile image uploaded successfully",
 	})
+}
+
+func DeleteProfileImage(c *gin.Context) {
+	userIDRaw, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	userID, ok := userIDRaw.(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove profile image"})
+		return
+	}
+
+	imagePath := filepath.Join(cwd, "assets", "pfp", userID.String()+".webp")
+	if err := os.Remove(imagePath); err != nil && !os.IsNotExist(err) {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove profile image"})
+		return
+	}
+
+	if err := connections.DB.Model(&model.User{}).Where("user_id = ?", userID).Updates(map[string]any{
+		"profile_pic":         false,
+		"profile_pic_removed": true,
+	}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update profile"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Profile image removed successfully"})
 }

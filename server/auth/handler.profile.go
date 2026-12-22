@@ -152,7 +152,7 @@ func updateProfile(c *gin.Context) {
 	var user model.User
 	if connections.DB.
 		Model(&model.User{}).
-		Select("user_id, email, profile_pic ").
+		Select("user_id, email, profile_pic, profile_pic_removed").
 		Preload("Profile").
 		First(&user, "user_id = ?", userID.(uuid.UUID)).Error != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "User does not exist"})
@@ -194,7 +194,7 @@ func updateProfile(c *gin.Context) {
 		}
 	}
 	var newPfpPath string
-	if user.ProfilePic == false {
+	if !user.ProfilePic && !user.ProfilePicRemoved {
 		if path, err := FetchAndSaveProfileImage(input.RollNo, user.Email, userID.(uuid.UUID)); err == nil && path != "" {
 			newPfpPath = path
 		}
@@ -229,7 +229,10 @@ func updateProfile(c *gin.Context) {
 
 		// Update ProfilePic if we fetched a new one
 		if newPfpPath != "" {
-			if err := tx.Model(&model.User{}).Where("user_id = ?", userID).Update("profile_pic", true).Error; err != nil {
+			if err := tx.Model(&model.User{}).Where("user_id = ?", userID).Updates(map[string]any{
+				"profile_pic":         true,
+				"profile_pic_removed": false,
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -268,7 +271,7 @@ func getProfileHandler(c *gin.Context) {
 	// browser or intermediary reuse an earlier profile response after a location
 	// has been submitted or moderated.
 	c.Header("Cache-Control", "private, no-cache, no-store, must-revalidate")
-	c.Header("Pragma", "no-cache") 
+	c.Header("Pragma", "no-cache")
 	c.Header("Expires", "0")
 
 	var user model.User

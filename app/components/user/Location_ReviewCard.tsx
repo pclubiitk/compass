@@ -26,7 +26,7 @@ export default function ReviewCard({
         {imgs.map((img) => (
           <div className="relative w-full h-48 my-2 rounded-md overflow-hidden" key={img.imageId}>
             <img
-              src={`${process.env.NEXT_PUBLIC_ASSET_URL}/assets/${img.imageId}.webp`}
+              src={`/api/assets/assets/${img.imageId}.webp`}
               alt="Review attachment"
               className="w-full h-full object-cover"
             />

@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
       startTransition(async () => {
         try {
           const response = await fetch(
-            `${process.env.NEXT_PUBLIC_AUTH_URL}/api/auth/forgot-password`,
+            `/api/auth/forgot-password`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },

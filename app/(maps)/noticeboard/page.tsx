@@ -58,7 +58,7 @@ export default function NoticeBoardPage() {
     setLoading(true);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/notice?page=${page}`,
+        `/api/maps/notice?page=${page}`,
         { signal: controller.signal },
       );
       if (!res.ok) throw new Error(`Failed (status: ${res.status})`);
@@ -181,7 +181,7 @@ export default function NoticeBoardPage() {
         } else {
           // Fetch from API
           const res = await fetch(
-            `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/notice/fuzzy?query=${encodeURIComponent(query)}&limit=20`,
+            `/api/maps/notice/fuzzy?query=${encodeURIComponent(query)}&limit=20`,
             { signal: controller.signal },
           );
 

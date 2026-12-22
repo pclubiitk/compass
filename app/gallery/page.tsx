@@ -22,7 +22,7 @@ function csrfHeaders(): HeadersInit {
 function GalleryPage() {
   const [images, setImages] = useState<Img[]>([]);
   const [refreshVersion, setRefreshVersion] = useState(0);
-  const assetUrl = process.env.NEXT_PUBLIC_ASSET_URL;
+  const assetUrl = "/api/assets";
 
   useEffect(() => {
     const controller = new AbortController();

@@ -54,7 +54,7 @@ export function Step1Register({ onSuccess }: Step1RegisterProps) {
         return;
       }
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/auth/signup`,
+        `/api/auth/signup`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

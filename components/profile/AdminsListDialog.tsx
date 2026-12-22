@@ -38,8 +38,8 @@ export function AdminsListDialog({
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [adminToRemove, setAdminToRemove] = useState<Admin | null>(null);
 
-  const BACKEND_URL = process.env.NEXT_PUBLIC_AUTH_URL;
-  const BACKEND_URL_M = process.env.NEXT_PUBLIC_MAPS_URL;
+  const BACKEND_URL = "";
+  const BACKEND_URL_M = "";
 
   useEffect(() => {
     if (!open) return;

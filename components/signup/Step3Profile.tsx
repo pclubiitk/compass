@@ -48,7 +48,7 @@ export function Step3Profile() {
     try {
       setIsFetchingData(true);
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/profile/oa`,
+        `/api/profile/oa`,
         {
           method: "GET",
           credentials: "include",
@@ -117,7 +117,7 @@ export function Step3Profile() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/profile`,
+        `/api/profile`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
