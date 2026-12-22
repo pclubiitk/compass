@@ -37,8 +37,8 @@ export function SocialProfileCard({
   const router = useRouter();
   const { setLoggedIn, setGlobalLoading } = useGContext();
 
-  const BACKEND_URL = process.env.NEXT_PUBLIC_AUTH_URL;
-  const searchUiUrl = process.env.NEXT_PUBLIC_SEARCH_DOMAIN || "";
+  const BACKEND_URL = "";
+  const searchUiUrl = "/students";
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -189,7 +189,7 @@ export function SocialProfileCard({
                 preview
                   ? preview
                   : hasProfileImage
-                    ? `${process.env.NEXT_PUBLIC_ASSET_URL}/pfp/${userID}.webp?t=${timestamp}`
+                    ? `/api/assets/pfp/${userID}.webp?t=${timestamp}`
                     : undefined
               }
               className="object-cover"

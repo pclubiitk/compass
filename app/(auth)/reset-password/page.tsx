@@ -49,7 +49,7 @@ function ResetPasswordPageHolder() {
       }
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/auth/reset-password`,
+        `/api/auth/reset-password`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

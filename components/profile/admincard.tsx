@@ -27,12 +27,8 @@ export function AdminCard({
   const [adminDialogOpen, setAdminDialogOpen] = useState(false);
   const [adminsListOpen, setAdminsListOpen] = useState(false);
 
-  const BACKEND_URL = process.env.NEXT_PUBLIC_AUTH_URL;
+  const BACKEND_URL = "";
 
-  if (!BACKEND_URL) {
-    toast.error("Backend URL not configured");
-    return null;
-  }
 
 
   

@@ -144,7 +144,7 @@ export default function NoticeboardForm() {
         const imageFormData = new FormData();
         imageFormData.append("file", image.file);
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_ASSET_URL}/assets`,
+          `/api/assets/assets`,
           {
             method: "POST",
             body: imageFormData,
@@ -199,7 +199,7 @@ export default function NoticeboardForm() {
 
     navigator.clipboard.writeText(
       imageToCopy.file
-        ? `${process.env.NEXT_PUBLIC_ASSET_URL}/tmp/${imageToCopy.id}.webp`
+        ? `/api/assets/tmp/${imageToCopy.id}.webp`
         : imageToCopy.previewUrl,
     );
     setImages((prev) =>
@@ -253,8 +253,8 @@ export default function NoticeboardForm() {
 
       const response = await fetch(
         noticeId
-          ? `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/editNotice/${noticeId}`
-          : `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/notice`,
+          ? `/api/maps/editNotice/${noticeId}`
+          : `/api/maps/notice`,
         {
           method: noticeId ? "PUT" : "POST",
           headers: {
@@ -306,7 +306,7 @@ export default function NoticeboardForm() {
       const fetchNotice = async () => {
         try {
           const res = await fetch(
-            `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/notice/${noticeId}`,
+            `/api/maps/notice/${noticeId}`,
             {
               credentials: "include",
             },

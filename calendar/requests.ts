@@ -81,12 +81,8 @@ function noticeToEvent(notice: NoticeFromAPI, index: number): IEvent | null {
  * @returns Array of calendar events
  */
 export async function getEvents(page: number = 1, pagination: boolean = true): Promise<IEvent[]> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
+  const mapServer = "";
 
-  if (!mapServer) {
-    console.error("Map server URL not configured");
-    return [];
-  }
 
   try {
     const res = await fetch(`${mapServer}/api/maps/notice?page=${page}&pagination=${pagination}`);
@@ -184,8 +180,7 @@ function userEventToIEvent(event: UserEventFromAPI, index: number): IEvent {
  * Fetch the authenticated user's personal calendar events
  */
 export async function getUserEvents(): Promise<IEvent[]> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) return [];
+  const mapServer = "";
 
   try {
     const res = await fetch(`${mapServer}/api/maps/user-events`, {
@@ -222,8 +217,7 @@ export interface CreateUserEventPayload {
  * Create a new personal calendar event
  */
 export async function createUserEvent(payload: CreateUserEventPayload): Promise<IEvent> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) throw new Error("Map server not configured");
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/user-event`, {
     method: "POST",
@@ -245,8 +239,7 @@ export async function createUserEvent(payload: CreateUserEventPayload): Promise<
  * Update a personal calendar event (ownership enforced server-side)
  */
 export async function updateUserEvent(eventId: string, payload: CreateUserEventPayload): Promise<IEvent> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) throw new Error("Map server not configured");
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/user-event/${eventId}`, {
     method: "PUT",
@@ -268,8 +261,7 @@ export async function updateUserEvent(eventId: string, payload: CreateUserEventP
  * Delete a personal calendar event (ownership enforced server-side)
  */
 export async function deleteUserEvent(eventId: string): Promise<void> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) throw new Error("Map server not configured");
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/user-event/${eventId}`, {
     method: "DELETE",
@@ -303,8 +295,7 @@ export function toWebcalUrl(httpsUrl: string): string {
  * Fetch the authenticated user's calendar sync token and subscription URLs, returns null if the user is not authenticated.
  */
 export async function getCalendarToken(): Promise<CalendarTokenResponse | null> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) return null;
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/calendar/token`, {
     credentials: "include",
@@ -322,8 +313,7 @@ export async function getCalendarToken(): Promise<CalendarTokenResponse | null> 
  * Regenerate the user's calendar token, the old subscription URL will stop working immediately, returns the new token and subscription URLs.
  */
 export async function regenerateCalendarToken(): Promise<CalendarTokenResponse> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) throw new Error("Map server not configured");
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/calendar/token/regenerate`, {
     method: "POST",
@@ -342,8 +332,7 @@ export async function regenerateCalendarToken(): Promise<CalendarTokenResponse> 
  * Delete all imported class events for the authenticated user.
  */
 export async function deleteAllClassEvents(): Promise<{ message: string }> {
-  const mapServer = process.env.NEXT_PUBLIC_MAP_SERVER || process.env.NEXT_PUBLIC_MAPS_URL;
-  if (!mapServer) throw new Error("Map server not configured");
+  const mapServer = "";
 
   const res = await fetch(`${mapServer}/api/maps/user-events/classes`, {
     method: "DELETE",

@@ -13,7 +13,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const checkAdmin = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_AUTH_URL}/api/profile`, {
+        const res = await fetch(`/api/profile`, {
           credentials: "include",
         });
         

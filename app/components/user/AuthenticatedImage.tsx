@@ -107,7 +107,7 @@ export function buildReviewImageUrl(
   status: string,
   assetUrl?: string,
 ): { url: string; requiresAuth: boolean } {
-  const base = assetUrl ?? process.env.NEXT_PUBLIC_ASSET_URL ?? "";
+  const base = assetUrl ?? "/api/assets";
 
   if (status === "approved") {
     return { url: `${base}/assets/${imageId}.webp`, requiresAuth: false };

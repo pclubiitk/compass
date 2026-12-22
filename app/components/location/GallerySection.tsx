@@ -36,7 +36,7 @@ interface GallerySectionProps {
 
 function imageUrl(image: Img): string {
   const directory = image.status === "approved" ? "assets" : "tmp";
-  return `${process.env.NEXT_PUBLIC_ASSET_URL}/${directory}/${image.imageId}.webp`;
+  return `/api/assets/${directory}/${image.imageId}.webp`;
 }
 
 export function GallerySection({

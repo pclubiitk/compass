@@ -39,7 +39,7 @@ export default function ReviewLocationComponent() {
       try {
         setLoading(true);
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/newLocation`,
+          `/api/maps/newLocation`,
           {
             credentials: "include",
           }
@@ -55,7 +55,7 @@ console.log("CoverPic:", data.requests?.[0]?.coverpic);
 console.log("ImageID:", data.requests?.[0]?.coverpic?.imageId);
 console.log(
   "Image URL:",
-  `${process.env.NEXT_PUBLIC_ASSET_URL}/tmp/${data.requests?.[0]?.coverpic?.imageId}.webp`
+  `/api/assets/tmp/${data.requests?.[0]?.coverpic?.imageId}.webp`
 );
         setLocations(Array.isArray(data?.requests) ? data.requests : []);
       } catch (error) {
@@ -88,7 +88,7 @@ console.log(
     e.stopPropagation();
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/location/${locationId}`,
+        `/api/maps/location/${locationId}`,
         {
           method: "POST",
           credentials: "include",
@@ -117,7 +117,7 @@ console.log(
     e.stopPropagation();
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/location/${locationId}`,
+        `/api/maps/location/${locationId}`,
         {
           method: "POST",
           credentials: "include",
@@ -193,7 +193,7 @@ console.log(
                   <div className="relative w-full h-48 bg-muted">
                     {location.coverpic?.imageId ? (
                       <Image
-                        src={`${process.env.NEXT_PUBLIC_ASSET_URL}/tmp/${location.coverpic.imageId}.webp`}
+                        src={`/api/assets/tmp/${location.coverpic.imageId}.webp`}
                         alt={location.name}
                         fill
                         className="object-cover"

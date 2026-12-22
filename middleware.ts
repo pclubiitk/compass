@@ -6,7 +6,7 @@ const AUTHORIZATION_TIMEOUT_MS = 3_000;
 
 async function authorizeAdmin(request: NextRequest): Promise<AdminAuthorization> {
   const authBaseUrl = (
-    process.env.AUTH_INTERNAL_URL || process.env.NEXT_PUBLIC_AUTH_URL
+    process.env.AUTH_INTERNAL_URL || "http://localhost:8080"
   )
     ?.trim()
     .replace(/\/+$/, "");
@@ -57,6 +57,10 @@ export async function middleware(request: NextRequest) {
     "/forgot-password",
     "/reset-password",
     "/privacy-policy",
+    "/puppylove-tnc",
+    "/students/info",
+    "/auth/api",
+    "/students/api",
   ];
 
   const ALLOWED_WITHOUT_COOKIES = ["/maps", "/location"];
@@ -112,18 +116,14 @@ export async function middleware(request: NextRequest) {
   //   callbackUrl: request.url,
   // });
 
-  return NextResponse.redirect(
-    // TODO: As in prod, due to nginx the request.url will be set to localhost.
-    // In Dev:
-    // new URL(
-    //   `/login?callbackUrl=${encodeURIComponent(request.url)}`,
-    //   request.url,
-    // ),
-    // In Test:
-    // new URL("https://bsearch.pclub.in/login")
-    // FIXME(Prod): In Prod:
-    new URL("https://search.pclub.in/login")
-  );
+  // Behind nginx, request.url carries the internal host (localhost:3000).
+  const host = request.headers.get("host") || request.nextUrl.host;
+  const protocol =
+    request.headers.get("x-forwarded-proto") ||
+    request.nextUrl.protocol.replace(":", "");
+  const loginUrl = new URL("/login", `${protocol}://${host}`);
+  loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {

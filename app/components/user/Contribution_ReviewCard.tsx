@@ -85,8 +85,7 @@ export default function ReviewCard(props: ReviewProps) {
       (props as any).LocationId;
     if (loc || !id) return;
 
-    const mapsUrl = process.env.NEXT_PUBLIC_MAPS_URL;
-    if (!mapsUrl) return;
+    const mapsUrl = "";
 
     let mounted = true;
     fetch(`${mapsUrl}/api/maps/location/${id}`, { credentials: "include" })

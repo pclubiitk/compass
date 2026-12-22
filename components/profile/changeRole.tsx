@@ -29,8 +29,8 @@ export default function ChangeRoleDialog({
     error?: string;
   };
 
-  const BACKEND_URL = process.env.NEXT_PUBLIC_AUTH_URL;
-  const BACKEND_URL_M = process.env.NEXT_PUBLIC_MAPS_URL;
+  const BACKEND_URL = "";
+  const BACKEND_URL_M = "";
 
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");

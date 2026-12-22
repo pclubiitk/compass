@@ -84,7 +84,7 @@ const NoticeCard = ({
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/deleteNotice/${notice.id}`,
+        `/api/maps/deleteNotice/${notice.id}`,
         {
           method: "DELETE",
           credentials: "include",

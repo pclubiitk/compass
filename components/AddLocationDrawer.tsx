@@ -154,7 +154,7 @@ export default function AddLocationDrawer({
           imagePayload.append("file", coverPic);
 
           const imgRes = await fetch(
-            `${process.env.NEXT_PUBLIC_ASSET_URL}/assets`,
+            `/api/assets/assets`,
             {
               method: "POST",
               credentials: "include",
@@ -188,7 +188,7 @@ export default function AddLocationDrawer({
         biopics: [],
       };
 
-      const apiUrl = `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/location`;
+      const apiUrl = `/api/maps/location`;
       console.log("Submitting location to:", apiUrl);
 
       const res = await fetch(apiUrl, {

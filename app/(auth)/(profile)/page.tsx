@@ -86,7 +86,7 @@ export default function ProfilePage() {
     try {
       // Check if user is registered (has dirty = true)
       const dataRes = await fetch(
-        `${process.env.NEXT_PUBLIC_PUPPYLOVE_URL}/api/puppylove/users/data`,
+        `/api/puppylove/users/data`,
         { credentials: "include" },
       );
 
@@ -125,7 +125,7 @@ export default function ProfilePage() {
     // We don't reset loading to true on refetch to avoid skeleton flashes
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/profile`,
+        `/api/profile`,
         {
           credentials: "include",
         },
@@ -150,7 +150,7 @@ export default function ProfilePage() {
         // Fetch user's reviews from maps service and attach
         try {
           const reviewsRes = await fetch(
-            `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/my/reviews`,
+            `/api/maps/my/reviews`,
             { credentials: "include" },
           );
           if (reviewsRes.ok) {

@@ -110,7 +110,7 @@ export default function LocationPage() {
     if (!id) return;
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/location/${id}`,
+        `/api/maps/location/${id}`,
       );
 
       if (!res.ok) {
@@ -135,7 +135,7 @@ export default function LocationPage() {
     if (!id) return;
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/reviews/${id}/${pageNum}`,
+        `/api/maps/reviews/${id}/${pageNum}`,
       );
       const data = await res.json();
       

@@ -85,14 +85,10 @@ export default function FlaggedImagesComponent() {
   const { setGlobalLoading } = useGContext();
   const [actionId, setActionId] = useState<string | null>(null);
 
-  const assetUrl = process.env.NEXT_PUBLIC_ASSET_URL;
-  const mapsUrl = process.env.NEXT_PUBLIC_MAPS_URL;
+  const assetUrl = "/api/assets";
+  const mapsUrl = "";
 
   const fetchFlaggedContent = async () => {
-    if (!assetUrl || !mapsUrl) {
-      toast.error("Backend URLs not configured");
-      return;
-    }
 
     try {
       setGlobalLoading(true);
@@ -201,7 +197,6 @@ export default function FlaggedImagesComponent() {
   };
 
   const handleApproveReview = async (reviewId: string) => {
-    if (!mapsUrl) return;
 
     try {
       setActionId(`review-${reviewId}`);
@@ -230,7 +225,6 @@ export default function FlaggedImagesComponent() {
   };
 
   const handleRejectReview = async (reviewId: string) => {
-    if (!mapsUrl) return;
 
     const message =
       window.prompt(

@@ -1,11 +1,9 @@
 .next/
 node_modules
-package-lock.json
 npm-debug.log
 .git
 dist
 build
-# As search will be build via it's own docker file
-search/
-#.env
+.env*
+!.env.example
 server/

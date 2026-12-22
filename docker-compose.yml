@@ -1,16 +1,21 @@
 services:
-  search:
-    build:
-      context: ./search
-      dockerfile: Dockerfile
-    restart: always
-    ports:
-      - "3000:3000"
   compass-frontend:
    build:
      context: .
      dockerfile: Dockerfile
+     args:
+       NEXT_PUBLIC_RECAPTCHA_SITE_KEY: ${NEXT_PUBLIC_RECAPTCHA_SITE_KEY:-}
+       NEXT_PUBLIC_MAPS_ENABLED: ${NEXT_PUBLIC_MAPS_ENABLED:-true}
+       NEXT_PUBLIC_NOTICEBOARD_ENABLED: ${NEXT_PUBLIC_NOTICEBOARD_ENABLED:-true}
+       NEXT_PUBLIC_LOCATION_ENABLED: ${NEXT_PUBLIC_LOCATION_ENABLED:-true}
    restart: always
    ports:
-     - "3001:3000"
-
+     - "3000:3000"
+   extra_hosts:
+     - "host.docker.internal:host-gateway"
+   environment:
+     AUTH_INTERNAL_URL: http://host.docker.internal:8080
+     MAPS_INTERNAL_URL: http://host.docker.internal:8081
+     ASSETS_INTERNAL_URL: http://host.docker.internal:8082
+     SEARCH_INTERNAL_URL: http://host.docker.internal:8083
+     PUPPYLOVE_INTERNAL_URL: http://host.docker.internal:8084

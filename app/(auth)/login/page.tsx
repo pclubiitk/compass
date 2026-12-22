@@ -30,10 +30,7 @@ function LoginPageHolder() {
   const searchParams = useSearchParams();
   const callbackFromQuery =
     searchParams.get("callbackUrl") || searchParams.get("next");
-  const callbackUrl =
-    callbackFromQuery ||
-    process.env.NEXT_PUBLIC_PROFILE_URL ||
-    "/";
+  const callbackUrl = callbackFromQuery || "/";
 
   const handleRedirect = useCallback((url: string) => {
     if (url === "close") {
@@ -70,7 +67,7 @@ function LoginPageHolder() {
       const password = formData.get("password");
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_AUTH_URL}/api/auth/login`,
+        `/api/auth/login`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

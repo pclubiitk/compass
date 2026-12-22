@@ -126,7 +126,7 @@ export function EditLocationModal({
 
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/editLocation/${location.locationId}`,
+        `/api/maps/editLocation/${location.locationId}`,
         {
           method: "PUT",
           credentials: "include",

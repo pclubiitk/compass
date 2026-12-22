@@ -69,7 +69,7 @@ export function ReviewDrawer({
           imagePayload.append("file", image);
 
           const imgRes = await fetch(
-            `${process.env.NEXT_PUBLIC_ASSET_URL}/assets`,
+            `/api/assets/assets`,
             {
               method: "POST",
               credentials: "include",
@@ -110,7 +110,7 @@ export function ReviewDrawer({
       };
 
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_MAPS_URL}/api/maps/review`,
+        `/api/maps/review`,
         {
           method: "POST",
           headers: {
