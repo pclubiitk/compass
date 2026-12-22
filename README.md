@@ -7,7 +7,15 @@ Compass and Student Search run as **one Next.js application**. Run frontend comm
 Use Node.js 22+, npm, Docker Compose, and (if running Go directly) Go 1.24.4+.
 
 1. Copy `.env.example` to `.env.local` and set your reCAPTCHA site key. Keep any existing local values when upgrading.
-2. Configure `server/secret.yml` from `server/secret.yml.template`, and configure the database/RabbitMQ credentials in `server/.env`. These are backend secrets, not frontend environment variables.
+2. Copy `server/secret.example.yml` to `server/secret.yml` and fill it in. Create `server/.env` with the database and RabbitMQ credentials below, matching the values in `secret.yml`. These are backend secrets, not frontend environment variables.
+
+   ```bash
+   POSTGRES_USER=
+   POSTGRES_PASSWORD=
+   POSTGRES_DB=compass
+   RABBITMQ_USER=compass
+   RABBITMQ_PASS=
+   ```
 3. Start the backend with `docker compose up --build` from `server/`.
 4. In the repository root, run:
 
