@@ -21,23 +21,29 @@ const nextConfig: NextConfig = {
       return [];
     }
 
-    return [
-      {
-        source: "/students/:path*",
-        destination: `${SEARCH_URL}/:path*`,
-      },
-      {
-        source: "/_next/:path*",
-        has: [
-          {
-            type: "header",
-            key: "referer",
-            value: ".*/students(?:/.*)?$",
-          },
-        ],
-        destination: `${SEARCH_URL}/_next/:path*`,
-      },
-    ];
+    return {
+      // Both apps emit paths such as /_next/static/chunks/webpack.js.
+      // Use Search's runtime before checking for a file in Compass.
+      beforeFiles: [
+        {
+          source: "/_next/:path*",
+          has: [
+            {
+              type: "header",
+              key: "referer",
+              value: ".*/students(?:[/?].*)?$",
+            },
+          ],
+          destination: `${SEARCH_URL}/_next/:path*`,
+        },
+      ],
+      afterFiles: [
+        {
+          source: "/students/:path*",
+          destination: `${SEARCH_URL}/:path*`,
+        },
+      ],
+    };
   },
 };
 

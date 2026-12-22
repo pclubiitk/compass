@@ -5,7 +5,6 @@ COPY package*.json ./
 RUN npm install
 COPY . .
 EXPOSE 3000
-RUN npm run build:worker
 RUN npm run build
 CMD ["npm", "start"]
 
@@ -25,7 +24,6 @@ CMD ["npm", "start"]
 # COPY . .
 
 # # Run your build scripts
-# RUN npm run build:worker
 # RUN npm run build
 
 # # === STAGE 2: Production ===
@@ -42,7 +40,6 @@ CMD ["npm", "start"]
 # # Adjust these paths based on your project's build output
 # COPY --from=builder /app/.next ./.next
 # COPY --from=builder /app/public ./public
-# # worker builds to 'public/worker'
 
 # EXPOSE 3000
 

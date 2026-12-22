@@ -25,7 +25,3 @@ docker-compose*.yml
 
 # Ignore sensitive files (adjust as needed)
 # .env
-
-
-# ignore the worker build
-/workers/
