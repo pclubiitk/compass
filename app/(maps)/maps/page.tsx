@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Map, Source, Layer } from "@vis.gl/react-maplibre";
+import { Map, Source, Layer, Marker } from "@vis.gl/react-maplibre";
 import type { MapLayerMouseEvent } from "@vis.gl/react-maplibre";
 import type { CircleLayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
@@ -11,7 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search } from "lucide-react";
+import { LocateFixed, Navigation, Search, TriangleAlert, X } from "lucide-react";
 import type maplibregl from "maplibre-gl";
 
 function getSearchMarkers(): maplibregl.Marker[] {
@@ -40,6 +40,73 @@ const IITK_CENTER = {
   latitude: 26.50939610022435,
   zoom: 14,
 };
+
+// Fixes less accurate than this (in metres) are flagged to the user
+const LOW_ACCURACY_METERS = 100;
+
+type UserPosition = { longitude: number; latitude: number; accuracy: number };
+
+// Why tracking can't currently give a usable position
+type LocationNotice = "denied" | "unsupported" | "no-signal";
+
+type NoticeContent = {
+  tone: "error" | "warning" | "info";
+  title: string;
+  body: string;
+  dismissible: boolean;
+};
+
+const NOTICE_TONE_CLASSES: Record<NoticeContent["tone"], string> = {
+  error: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100",
+  warning: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100",
+  info: "border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200",
+};
+
+const CONTROL_ACTIVE = "bg-blue-600 text-white hover:bg-blue-700";
+const CONTROL_IDLE = "bg-white text-gray-800 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700";
+
+function getNoticeContent(
+  notice: LocationNotice | "low-accuracy" | "searching",
+  accuracy: number,
+): NoticeContent {
+  switch (notice) {
+    case "denied":
+      return {
+        tone: "error",
+        title: "Location access is blocked",
+        body: "Allow location for this site in your browser settings, then tap Start tracking again.",
+        dismissible: true,
+      };
+    case "unsupported":
+      return {
+        tone: "error",
+        title: "Location isn't supported",
+        body: "This browser can't share your location. Try another browser.",
+        dismissible: true,
+      };
+    case "no-signal":
+      return {
+        tone: "warning",
+        title: "Can't get a location fix",
+        body: "No GPS signal right now. Move somewhere with a clear view of the sky. We'll keep trying.",
+        dismissible: false,
+      };
+    case "low-accuracy":
+      return {
+        tone: "warning",
+        title: "Location is approximate",
+        body: `Accuracy is about ±${Math.round(accuracy)} m, so your dot may be off. Move to an open area for a better fix.`,
+        dismissible: false,
+      };
+    case "searching":
+      return {
+        tone: "info",
+        title: "Finding your location…",
+        body: "This can take a few seconds.",
+        dismissible: false,
+      };
+  }
+}
 
 // Use for testing
 // const LAYER_COLORS: Record<number, string> = {
@@ -121,6 +188,11 @@ export default function AdminMap() {
   const lastSearchMarker = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const [isTracking, setIsTracking] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [userPosition, setUserPosition] = useState<UserPosition | null>(null);
+  const [locationNotice, setLocationNotice] = useState<LocationNotice | null>(null);
 
   const maxVisibleLayer = maxLayerForZoom(zoom);
 
@@ -174,6 +246,8 @@ export default function AdminMap() {
 
     // If not on a location marker, place user marker for add location
     const { lng, lat } = e.lngLat;
+    // A manual pick should not be pulled back to the user by the next GPS update
+    setIsFollowing(false);
     const map = mapRef.current?.getMap();
 
     if (!map) return;
@@ -204,6 +278,70 @@ export default function AdminMap() {
       new CustomEvent("marker-selected", { detail: { lat, lng } }),
     );
   }, [router]);
+
+  const stopTracking = useCallback(() => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setIsTracking(false);
+    setIsFollowing(false);
+    setUserPosition(null);
+  }, []);
+
+  const startTracking = () => {
+    if (!("geolocation" in navigator)) {
+      setLocationNotice("unsupported");
+      return;
+    }
+
+    setLocationNotice(null);
+    setIsTracking(true);
+    setIsFollowing(true);
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        setUserPosition({
+          longitude: coords.longitude,
+          latitude: coords.latitude,
+          accuracy: coords.accuracy,
+        });
+        setLocationNotice(null);
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          stopTracking();
+          setLocationNotice("denied");
+          return;
+        }
+        // Position unavailable or timed out: keep watching, a fix may still arrive
+        setLocationNotice("no-signal");
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+  };
+
+  const toggleTracking = () => (isTracking ? stopTracking() : startTracking());
+
+  // Stop the watch when the page unmounts
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
+
+  // While follow mode is on, keep the map centred on the user
+  useEffect(() => {
+    if (!isFollowing || !userPosition) return;
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    map.easeTo({
+      center: [userPosition.longitude, userPosition.latitude],
+      duration: 600,
+    });
+  }, [isFollowing, userPosition]);
 
   const handleMouseEnter = useCallback(() => setCursor("pointer"), []);
   const handleMouseLeave = useCallback(() => setCursor("grab"), []);
@@ -250,6 +388,7 @@ export default function AdminMap() {
         .setLngLat([lng, lat])
         .addTo(map);
 
+      setIsFollowing(false);
       setTimeout(() => {
         map.flyTo({
           center: [lng, lat],
@@ -273,6 +412,7 @@ export default function AdminMap() {
     setQuery(loc.name); // update input
     setResults([]); // hide dropdown
 
+    setIsFollowing(false);
     if (!mapRef || !mapRef.current) return;
 
     // Get the raw maplibre-gl instance
@@ -356,6 +496,14 @@ export default function AdminMap() {
     return () => clearTimeout(timeout);
   }, [query]);
 
+  const isLowAccuracy =
+    isTracking && userPosition !== null && userPosition.accuracy > LOW_ACCURACY_METERS;
+  const isSearching = isTracking && userPosition === null && locationNotice === null;
+  const activeNotice = locationNotice ?? (isLowAccuracy ? "low-accuracy" : isSearching ? "searching" : null);
+  const noticeContent = activeNotice
+    ? getNoticeContent(activeNotice, userPosition?.accuracy ?? 0)
+    : null;
+
   return (
     <div className="relative h-screen w-screen">
       {/* Search Bar Overlay */}
@@ -417,6 +565,10 @@ export default function AdminMap() {
         cursor={cursor}
         interactiveLayerIds={["locations"]}
         onMove={(evt) => setZoom(evt.viewState.zoom)}
+        onDragStart={(evt) => {
+          // Panning by hand releases follow mode; programmatic moves have no originalEvent
+          if (evt.originalEvent) setIsFollowing(false);
+        }}
         onClick={handleClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -425,7 +577,71 @@ export default function AdminMap() {
           <Layer {...circleLayer} />
           <Layer {...textLayer} />
         </Source>
+
+        {userPosition && (
+          <Marker
+            longitude={userPosition.longitude}
+            latitude={userPosition.latitude}
+            anchor="center"
+          >
+            <div title="You are here" className="relative flex h-6 w-6 items-center justify-center">
+              <span className="absolute inset-0 animate-ping rounded-full bg-blue-500/30" />
+              <span className="relative h-4 w-4 rounded-full border-2 border-white bg-blue-600 shadow-md" />
+            </div>
+          </Marker>
+        )}
       </Map>
+
+      {/* Location status */}
+      {noticeContent && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`absolute top-20 left-1/2 z-40 flex w-[90%] max-w-md -translate-x-1/2 items-start gap-3 rounded-xl border px-4 py-3 shadow-lg ${NOTICE_TONE_CLASSES[noticeContent.tone]}`}
+        >
+          {noticeContent.tone === "info" ? (
+            <LocateFixed className="mt-0.5 h-5 w-5 shrink-0 animate-pulse" />
+          ) : (
+            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{noticeContent.title}</p>
+            <p className="mt-0.5 text-xs opacity-80">{noticeContent.body}</p>
+          </div>
+          {noticeContent.dismissible && (
+            <button
+              type="button"
+              onClick={() => setLocationNotice(null)}
+              aria-label="Dismiss"
+              className="shrink-0 rounded-md p-1 opacity-70 hover:opacity-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Location controls */}
+      <div className="absolute bottom-24 right-4 z-40 flex flex-col items-end gap-2">
+        {isTracking && (
+          <Button
+            onClick={() => setIsFollowing((prev) => !prev)}
+            aria-pressed={isFollowing}
+            className={`h-10 gap-2 rounded-full px-4 shadow-md ${isFollowing ? CONTROL_ACTIVE : CONTROL_IDLE}`}
+          >
+            <Navigation className="h-4 w-4" />
+            {isFollowing ? "Following" : "Follow me"}
+          </Button>
+        )}
+        <Button
+          onClick={toggleTracking}
+          aria-pressed={isTracking}
+          className={`h-10 gap-2 rounded-full px-4 shadow-md ${isTracking ? CONTROL_ACTIVE : CONTROL_IDLE}`}
+        >
+          <LocateFixed className="h-4 w-4" />
+          {isTracking ? "Stop tracking" : "Start tracking"}
+        </Button>
+      </div>
 
       // Uncomment for testing layer-wise rendering
       {/* <div className="absolute top-4 left-4 z-10 rounded-lg border bg-white/90 px-3 py-2 text-sm shadow-md backdrop-blur">
