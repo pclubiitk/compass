@@ -226,3 +226,7 @@ http.SetCookie(w, cookie)
 2. **Multi-Region Support** - Different subdomains for different regions
 3. **Feature Flags** - Toggle subdomain routing on/off
 4. **Analytics** - Track which subdomain users access most
+
+## License
+
+Compass is released under the [MIT License](LICENSE). The calendar component in `calendar/` is adapted from [lramos33/big-calendar](https://github.com/lramos33/big-calendar) and keeps its own [MIT License](calendar/LICENSE).
