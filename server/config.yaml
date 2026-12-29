@@ -25,6 +25,14 @@ redis:
   host: "localhost"
   port: "6379"
 
+# OSRM routing servers started by routing/docker-compose.yml (one per travel mode).
+# Use 127.0.0.1, not localhost: on macOS "localhost" can resolve to IPv6 and reach
+# AirPlay Receiver on port 5000 instead of the OSRM container.
+osrm:
+  walk_url: "http://127.0.0.1:5000"
+  cycle_url: "http://127.0.0.1:5001"
+  drive_url: "http://127.0.0.1:5002"
+
 ports:
   auth: 8080
   maps: 8081

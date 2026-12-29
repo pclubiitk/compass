@@ -630,7 +630,7 @@ export default function AdminMap() {
             className={`h-10 gap-2 rounded-full px-4 shadow-md ${isFollowing ? CONTROL_ACTIVE : CONTROL_IDLE}`}
           >
             <Navigation className="h-4 w-4" />
-            {isFollowing ? "Following" : "Follow me"}
+            {isFollowing ? "Following" : "Recenter"}
           </Button>
         )}
         <Button

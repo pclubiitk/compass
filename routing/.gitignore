@@ -1,0 +1,2 @@
+# Built and downloaded OSM data is large and reproducible: rebuild with scripts/prepare.sh
+data/
