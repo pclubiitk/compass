@@ -23,7 +23,8 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
   const { isLoggedIn } = useGContext();
   const isLocationPage = pathname?.startsWith("/location");
   const isNoticeboardPage = pathname?.startsWith("/noticeboard");
-  const isMainPage = pathname === "/" || pathname === "/maps";
+  // Pages that render their own map. The shared map below is skipped on these.
+  const hasOwnMap = pathname === "/" || pathname === "/maps";
 
   // Trigger drawer open globally when "Add Location" pressed
   useEffect(() => {
@@ -62,7 +63,7 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
     <FeatureGuard feature="maps">
       <div className="relative h-screen w-screen overflow-hidden bg-gray-50">
       {/* Only render old Map component when NOT on main page or noticeboard */}
-      {!isMainPage && !isNoticeboardPage && memoMap}
+      {!hasOwnMap && !isNoticeboardPage && memoMap}
 
       {/* Render Drawer outside Map React tree for isolation */}
       {typeof window !== "undefined" &&

@@ -1,0 +1,30 @@
+# OSRM routing servers, one per travel mode. Each serves the data built by
+# scripts/prepare.sh. Ports are bound to 127.0.0.1 so they are not reachable
+# from outside the host; the maps API is the only thing that calls them.
+services:
+  osrm-foot:
+    image: osrm/osrm-backend:latest
+    restart: unless-stopped
+    command: osrm-routed --algorithm ch /data/campus.osrm
+    volumes:
+      - ./data/foot:/data:ro
+    ports:
+      - "127.0.0.1:5000:5000"
+
+  osrm-bicycle:
+    image: osrm/osrm-backend:latest
+    restart: unless-stopped
+    command: osrm-routed --algorithm ch /data/campus.osrm
+    volumes:
+      - ./data/bicycle:/data:ro
+    ports:
+      - "127.0.0.1:5001:5000"
+
+  osrm-car:
+    image: osrm/osrm-backend:latest
+    restart: unless-stopped
+    command: osrm-routed --algorithm ch /data/campus.osrm
+    volumes:
+      - ./data/car:/data:ro
+    ports:
+      - "127.0.0.1:5002:5000"

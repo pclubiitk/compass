@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Map, Source, Layer } from "@vis.gl/react-maplibre";
+import { Map, Source, Layer, Marker } from "@vis.gl/react-maplibre";
 import type { MapLayerMouseEvent } from "@vis.gl/react-maplibre";
 import type { CircleLayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
@@ -11,7 +11,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search } from "lucide-react";
+import { LocateFixed, Navigation, Route, Search, TriangleAlert, X } from "lucide-react";
+import { toPlace, type Place } from "@/app/components/routing/PlacePicker";
+import { RoutePanel } from "@/app/components/routing/RoutePanel";
+import { RoutingLayer } from "@/app/components/routing/RoutingLayer";
+import { useRouteFlow } from "@/app/components/routing/useRouteFlow";
 import type maplibregl from "maplibre-gl";
 
 function getSearchMarkers(): maplibregl.Marker[] {
@@ -40,6 +44,73 @@ const IITK_CENTER = {
   latitude: 26.50939610022435,
   zoom: 14,
 };
+
+// Fixes less accurate than this (in metres) are flagged to the user
+const LOW_ACCURACY_METERS = 100;
+
+type UserPosition = { longitude: number; latitude: number; accuracy: number };
+
+// Why tracking can't currently give a usable position
+type LocationNotice = "denied" | "unsupported" | "no-signal";
+
+type NoticeContent = {
+  tone: "error" | "warning" | "info";
+  title: string;
+  body: string;
+  dismissible: boolean;
+};
+
+const NOTICE_TONE_CLASSES: Record<NoticeContent["tone"], string> = {
+  error: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100",
+  warning: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100",
+  info: "border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200",
+};
+
+const CONTROL_ACTIVE = "bg-blue-600 text-white hover:bg-blue-700";
+const CONTROL_IDLE = "bg-white text-gray-800 hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700";
+
+function getNoticeContent(
+  notice: LocationNotice | "low-accuracy" | "searching",
+  accuracy: number,
+): NoticeContent {
+  switch (notice) {
+    case "denied":
+      return {
+        tone: "error",
+        title: "Location access is blocked",
+        body: "Allow location for this site in your browser settings, then tap Start tracking again.",
+        dismissible: true,
+      };
+    case "unsupported":
+      return {
+        tone: "error",
+        title: "Location isn't supported",
+        body: "This browser can't share your location. Try another browser.",
+        dismissible: true,
+      };
+    case "no-signal":
+      return {
+        tone: "warning",
+        title: "Can't get a location fix",
+        body: "No GPS signal right now. Move somewhere with a clear view of the sky. We'll keep trying.",
+        dismissible: false,
+      };
+    case "low-accuracy":
+      return {
+        tone: "warning",
+        title: "Location is approximate",
+        body: `Accuracy is about ±${Math.round(accuracy)} m, so your dot may be off. Move to an open area for a better fix.`,
+        dismissible: false,
+      };
+    case "searching":
+      return {
+        tone: "info",
+        title: "Finding your location…",
+        body: "This can take a few seconds.",
+        dismissible: false,
+      };
+  }
+}
 
 // Use for testing
 // const LAYER_COLORS: Record<number, string> = {
@@ -121,6 +192,14 @@ export default function AdminMap() {
   const lastSearchMarker = useRef<any>(null);
   const mapRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const [isTracking, setIsTracking] = useState(false);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [userPosition, setUserPosition] = useState<UserPosition | null>(null);
+  const [locationNotice, setLocationNotice] = useState<LocationNotice | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const routingOpenRef = useRef(false);
+  const preselectDone = useRef(false);
 
   const maxVisibleLayer = maxLayerForZoom(zoom);
 
@@ -172,8 +251,13 @@ export default function AdminMap() {
       }
     }
 
+    // While directions are open, a map tap should not drop the add-location pin
+    if (routingOpenRef.current) return;
+
     // If not on a location marker, place user marker for add location
     const { lng, lat } = e.lngLat;
+    // A manual pick should not be pulled back to the user by the next GPS update
+    setIsFollowing(false);
     const map = mapRef.current?.getMap();
 
     if (!map) return;
@@ -204,6 +288,105 @@ export default function AdminMap() {
       new CustomEvent("marker-selected", { detail: { lat, lng } }),
     );
   }, [router]);
+
+  const stopTracking = useCallback(() => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setIsTracking(false);
+    setIsFollowing(false);
+    setUserPosition(null);
+  }, []);
+
+  const startTracking = () => {
+    if (!("geolocation" in navigator)) {
+      setLocationNotice("unsupported");
+      return;
+    }
+
+    setLocationNotice(null);
+    setIsTracking(true);
+    setIsFollowing(true);
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        setUserPosition({
+          longitude: coords.longitude,
+          latitude: coords.latitude,
+          accuracy: coords.accuracy,
+        });
+        setLocationNotice(null);
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          stopTracking();
+          setLocationNotice("denied");
+          return;
+        }
+        // Position unavailable or timed out: keep watching, a fix may still arrive
+        setLocationNotice("no-signal");
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+  };
+
+  const toggleTracking = () => (isTracking ? stopTracking() : startTracking());
+
+  const flow = useRouteFlow({ userPosition, isTracking, onNeedTracking: startTracking });
+
+  useEffect(() => {
+    routingOpenRef.current = flow.open;
+  }, [flow.open]);
+
+  const places = useMemo(
+    () => (locations as Location[]).map(toPlace).filter((p): p is Place => p !== null),
+    [locations],
+  );
+
+  // Deep link ?to=<locationId> opens directions to that place, once
+  useEffect(() => {
+    if (preselectDone.current || places.length === 0) return;
+    preselectDone.current = true;
+    const toId = new URLSearchParams(window.location.search).get("to");
+    const match = toId ? places.find((p) => p.locationId === toId) : undefined;
+    if (match) flow.openWith(match);
+  }, [places, flow]);
+
+  // The bar is always shown while directions are closed. While they are open it
+  // shows only when the user has opened it or there is a query.
+  const searchExpanded = searchOpen || query.trim() !== "";
+  const barVisible = !flow.open || searchExpanded;
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+  };
+
+  const openDirections = (place?: Place) => {
+    closeSearch();
+    flow.openWith(place);
+  };
+
+  // Stop the watch when the page unmounts
+  useEffect(() => {
+    return () => {
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
+  }, []);
+
+  // While follow mode is on, keep the map centred on the user
+  useEffect(() => {
+    if (!isFollowing || !userPosition) return;
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    map.easeTo({
+      center: [userPosition.longitude, userPosition.latitude],
+      duration: 600,
+    });
+  }, [isFollowing, userPosition]);
 
   const handleMouseEnter = useCallback(() => setCursor("pointer"), []);
   const handleMouseLeave = useCallback(() => setCursor("grab"), []);
@@ -250,6 +433,7 @@ export default function AdminMap() {
         .setLngLat([lng, lat])
         .addTo(map);
 
+      setIsFollowing(false);
       setTimeout(() => {
         map.flyTo({
           center: [lng, lat],
@@ -273,6 +457,7 @@ export default function AdminMap() {
     setQuery(loc.name); // update input
     setResults([]); // hide dropdown
 
+    setIsFollowing(false);
     if (!mapRef || !mapRef.current) return;
 
     // Get the raw maplibre-gl instance
@@ -356,46 +541,86 @@ export default function AdminMap() {
     return () => clearTimeout(timeout);
   }, [query]);
 
+  const isLowAccuracy =
+    isTracking && userPosition !== null && userPosition.accuracy > LOW_ACCURACY_METERS;
+  const isSearching = isTracking && userPosition === null && locationNotice === null;
+  const activeNotice = locationNotice ?? (isLowAccuracy ? "low-accuracy" : isSearching ? "searching" : null);
+  const noticeContent = activeNotice
+    ? getNoticeContent(activeNotice, userPosition?.accuracy ?? 0)
+    : null;
+
   return (
     <div className="relative h-screen w-screen">
-      {/* Search Bar Overlay */}
-      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 w-[90%] max-w-md flex flex-col gap-1">
-        <div className="flex items-center gap-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-full shadow-md">
-          <Input
-            placeholder="Search by name or coordinates"
-            className="flex-1 border-none text-black dark:text-gray-300 placeholder:text-gray-500 focus-visible:ring-0 focus-visible:ring-offset-0"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          />
-          <Button size="icon" variant="ghost" onClick={handleSearch} className="dark:hover:bg-gray-700">
-            <Search className="h-5 w-5 text-gray-500 dark:text-gray-300" />
+      {/* Search: a bar at the top centre. While directions are open it collapses to an icon at the top right. */}
+      <div
+        className={`pointer-events-none absolute top-4 z-50 flex flex-col gap-1 ${
+          flow.open ? "inset-x-4 items-end" : "inset-x-[5%] items-center"
+        }`}
+      >
+        {barVisible ? (
+          <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-full bg-white px-4 py-2 shadow-md dark:bg-gray-800">
+            <Input
+              autoFocus={flow.open}
+              placeholder="Search by name or coordinates"
+              aria-label="Search by name or coordinates"
+              className="flex-1 border-none text-black dark:text-gray-300 placeholder:text-gray-500 focus-visible:ring-0 focus-visible:ring-offset-0"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            />
+            {flow.open && (
+              <Button size="icon" variant="ghost" onClick={closeSearch} aria-label="Close search" className="dark:hover:bg-gray-700">
+                <X className="h-5 w-5 text-gray-500 dark:text-gray-300" />
+              </Button>
+            )}
+          </div>
+        ) : (
+          <Button
+            size="icon"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search"
+            title="Search"
+            className="pointer-events-auto h-11 w-11 rounded-full bg-white p-0 text-gray-700 shadow-md hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+          >
+            <Search className="h-5 w-5" />
           </Button>
-        </div>
+        )}
+
         {/* Dropdown with search results */}
-        {results.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 max-h-72 overflow-y-auto rounded-xl shadow-lg border border-gray-100 dark:border-gray-900 mt-1">
+        {barVisible && results.length > 0 && (
+          <div className="pointer-events-auto max-h-72 w-full max-w-md overflow-y-auto rounded-xl border border-gray-100 bg-white shadow-lg dark:border-gray-900 dark:bg-gray-800">
             {results.map((loc) => (
               <div
                 key={loc.locationId || loc.id}
-                className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b last:border-b-0 border-gray-100 transition-colors"
-                onClick={() => handleSelect(loc)}
+                className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 transition-colors last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-700"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-800 dark:text-gray-300 text-sm">
-                    {loc.name}
+                <button type="button" onClick={() => handleSelect(loc)} className="min-w-0 flex-1 text-left">
+                  <span className="flex items-center justify-between">
+                    <span className="truncate text-sm font-semibold text-gray-800 dark:text-gray-300">
+                      {loc.name}
+                    </span>
+                    {(loc.category || loc.locationType || loc.location_type) && (
+                      <span className="ml-2 shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-blue-800">
+                        {loc.category || loc.locationType || loc.location_type}
+                      </span>
+                    )}
                   </span>
-                  {(loc.category || loc.locationType || loc.location_type) && (
-                    <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-medium ml-2 uppercase tracking-wide">
-                      {loc.category || loc.locationType || loc.location_type}
+                  {loc.description && (
+                    <span className="mt-1 line-clamp-1 block text-xs text-gray-500 dark:text-gray-400">
+                      {loc.description}
                     </span>
                   )}
-                </div>
-                {loc.description && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 mt-1">
-                    {loc.description}
-                  </p>
-                )}
+                </button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => openDirections(toPlace(loc) ?? undefined)}
+                  aria-label={`Directions to ${loc.name}`}
+                  title="Directions"
+                  className="h-9 w-9 shrink-0 dark:hover:bg-gray-700"
+                >
+                  <Route className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+                </Button>
               </div>
             ))}
           </div>
@@ -417,6 +642,10 @@ export default function AdminMap() {
         cursor={cursor}
         interactiveLayerIds={["locations"]}
         onMove={(evt) => setZoom(evt.viewState.zoom)}
+        onDragStart={(evt) => {
+          // Panning by hand releases follow mode; programmatic moves have no originalEvent
+          if (evt.originalEvent) setIsFollowing(false);
+        }}
         onClick={handleClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -425,9 +654,117 @@ export default function AdminMap() {
           <Layer {...circleLayer} />
           <Layer {...textLayer} />
         </Source>
+
+        {userPosition && (
+          <Marker
+            longitude={userPosition.longitude}
+            latitude={userPosition.latitude}
+            anchor="center"
+          >
+            <div title="You are here" className="relative flex h-6 w-6 items-center justify-center">
+              <span className="absolute inset-0 animate-ping rounded-full bg-blue-500/30" />
+              <span className="relative h-4 w-4 rounded-full border-2 border-white bg-blue-600 shadow-md" />
+            </div>
+          </Marker>
+        )}
+
+        <RoutingLayer
+          route={flow.shownRoute}
+          routeKey={flow.shownFitKey}
+          to={flow.to}
+          fromPlace={flow.from?.kind === "place" ? flow.from.place : null}
+        />
       </Map>
 
-      // Uncomment for testing layer-wise rendering
+      {/* Location status */}
+      {noticeContent && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`absolute top-20 left-4 right-20 z-40 flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg ${NOTICE_TONE_CLASSES[noticeContent.tone]}`}
+        >
+          {noticeContent.tone === "info" ? (
+            <LocateFixed className="mt-0.5 h-5 w-5 shrink-0 animate-pulse" />
+          ) : (
+            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{noticeContent.title}</p>
+            <p className="mt-0.5 text-xs opacity-80">{noticeContent.body}</p>
+          </div>
+          {noticeContent.dismissible && (
+            <button
+              type="button"
+              onClick={() => setLocationNotice(null)}
+              aria-label="Dismiss"
+              className="shrink-0 rounded-md p-1 opacity-70 hover:opacity-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Map controls: icons only, stacked top right, just below the search button */}
+      <div className="absolute right-4 top-[4.5rem] z-40 flex flex-col items-center gap-2">
+        <Button
+          onClick={() => (flow.open ? flow.close() : flow.openWith())}
+          aria-pressed={flow.open}
+          aria-label="Directions"
+          title="Directions"
+          className={`h-11 w-11 rounded-full p-0 shadow-md ${flow.open ? CONTROL_ACTIVE : CONTROL_IDLE}`}
+        >
+          <Route className="h-5 w-5" />
+        </Button>
+        <Button
+          onClick={toggleTracking}
+          aria-pressed={isTracking}
+          aria-label={isTracking ? "Stop tracking" : "Start tracking"}
+          title={isTracking ? "Stop tracking" : "Start tracking"}
+          className={`h-11 w-11 rounded-full p-0 shadow-md ${isTracking ? CONTROL_ACTIVE : CONTROL_IDLE}`}
+        >
+          <LocateFixed className="h-5 w-5" />
+        </Button>
+        {isTracking && (
+          <Button
+            onClick={() => setIsFollowing((prev) => !prev)}
+            aria-pressed={isFollowing}
+            aria-label={isFollowing ? "Following your location" : "Recenter on your location"}
+            title={isFollowing ? "Following" : "Recenter"}
+            className={`h-11 w-11 rounded-full p-0 shadow-md ${isFollowing ? CONTROL_ACTIVE : CONTROL_IDLE}`}
+          >
+            <Navigation className="h-5 w-5" />
+          </Button>
+        )}
+      </div>
+
+      {/* Directions panel, anchored above the bottom navigation */}
+      {flow.open && (
+        <div className="absolute bottom-24 left-4 right-4 z-40 max-h-[60vh] overflow-y-auto sm:left-1/2 sm:right-auto sm:w-[28rem] sm:-translate-x-1/2">
+          <RoutePanel
+            places={places}
+            from={flow.from}
+            to={flow.to}
+            mode={flow.mode}
+            hint={flow.hint}
+            routeState={flow.routeState}
+            accuracy={flow.accuracy}
+            started={flow.started}
+            onSelectFromPlace={flow.setFromPlace}
+            onUseCurrentLocation={flow.useCurrentLocation}
+            onSelectTo={flow.setTo}
+            onModeChange={flow.setMode}
+            onStart={() => {
+              flow.start();
+              if (isTracking) setIsFollowing(true);
+            }}
+            onExpand={flow.expand}
+            onClose={flow.close}
+          />
+        </div>
+      )}
+
+      {/* Uncomment for testing layer-wise rendering */}
       {/* <div className="absolute top-4 left-4 z-10 rounded-lg border bg-white/90 px-3 py-2 text-sm shadow-md backdrop-blur">
         <p className="font-medium">Layer visibility</p>
         <p className="text-muted-foreground">
