@@ -27,7 +27,8 @@ export type RouteResult = {
 export type RouteState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; route: RouteResult }
+  // tag is the value passed to useRouteResult with this request
+  | { status: "ready"; route: RouteResult; tag: string }
   | { status: "error"; message: string };
 
 async function requestRoute(body: RouteBody, signal: AbortSignal): Promise<RouteResult> {
@@ -52,19 +53,21 @@ async function requestRoute(body: RouteBody, signal: AbortSignal): Promise<Route
 }
 
 // Fetches the route whenever the request changes. Older requests are aborted,
-// so a slow response can't overwrite a newer one.
-export function useRouteResult(body: RouteBody | null): RouteState {
-  const key = body ? JSON.stringify(body) : null;
+// so a slow response can't overwrite a newer one. tag is returned with the result
+// so callers can tell which request a route belongs to.
+export function useRouteResult(body: RouteBody | null, tag: string): RouteState {
+  const key = body ? JSON.stringify({ body, tag }) : null;
   const [state, setState] = useState<RouteState>({ status: "idle" });
 
   useEffect(() => {
     if (!key) return;
 
+    const parsed = JSON.parse(key) as { body: RouteBody; tag: string };
     const controller = new AbortController();
     setState({ status: "loading" });
 
-    requestRoute(JSON.parse(key) as RouteBody, controller.signal)
-      .then((route) => setState({ status: "ready", route }))
+    requestRoute(parsed.body, controller.signal)
+      .then((route) => setState({ status: "ready", route, tag: parsed.tag }))
       .catch((err: Error) => {
         if (err.name !== "AbortError") {
           setState({ status: "error", message: err.message });

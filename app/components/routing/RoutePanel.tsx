@@ -13,9 +13,7 @@ import {
 
 const LOW_ACCURACY_METERS = 100;
 
-export type RouteSource =
-  | { kind: "current"; latitude: number; longitude: number; accuracy: number }
-  | { kind: "place"; place: Place };
+export type RouteSource = { kind: "current" } | { kind: "place"; place: Place };
 
 const MODES: { value: TravelMode; label: string; Icon: typeof Footprints }[] = [
   { value: "walk", label: "Walk", Icon: Footprints },
@@ -32,17 +30,16 @@ type RoutePanelProps = {
   mode: TravelMode;
   hint: string | null;
   routeState: RouteState;
-  locating: boolean;
-  locationError: string | null;
-  onFromChange: (source: RouteSource) => void;
-  onToChange: (place: Place) => void;
-  onModeChange: (mode: TravelMode) => void;
-  // Resolves true when a position was found, so the panel knows to close the picker
-  onUseCurrentLocation: () => Promise<boolean>;
-  onClose: () => void;
+  // Accuracy of the live position when the source is the current location
+  accuracy: number | null;
   started: boolean;
+  onSelectFromPlace: (place: Place) => void;
+  onUseCurrentLocation: () => void;
+  onSelectTo: (place: Place) => void;
+  onModeChange: (mode: TravelMode) => void;
   onStart: () => void;
   onExpand: () => void;
+  onClose: () => void;
 };
 
 export function RoutePanel({
@@ -52,16 +49,15 @@ export function RoutePanel({
   mode,
   hint,
   routeState,
-  locating,
-  locationError,
-  onFromChange,
-  onToChange,
-  onModeChange,
-  onUseCurrentLocation,
-  onClose,
+  accuracy,
   started,
+  onSelectFromPlace,
+  onUseCurrentLocation,
+  onSelectTo,
+  onModeChange,
   onStart,
   onExpand,
+  onClose,
 }: RoutePanelProps) {
   const [picker, setPicker] = useState<Picker>(null);
 
@@ -70,10 +66,6 @@ export function RoutePanel({
     : from.kind === "current"
       ? "My current location"
       : from.place.name;
-
-  const handleUseCurrentLocation = async () => {
-    if (await onUseCurrentLocation()) setPicker(null);
-  };
 
   if (started && to && routeState.status === "ready") {
     const { distanceMeters, durationSeconds } = routeState.route;
@@ -99,17 +91,11 @@ export function RoutePanel({
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-800">
       <div className="flex items-center gap-2">
-        {picker ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setPicker(null)}
-            aria-label="Back to route"
-            className="h-8 w-8"
-          >
+        {picker && (
+          <Button variant="ghost" size="icon" onClick={() => setPicker(null)} aria-label="Back to route" className="h-8 w-8">
             <ArrowLeft className="h-4 w-4" />
           </Button>
-        ) : null}
+        )}
         <h2 className="flex-1 text-base font-semibold text-gray-900 dark:text-gray-100">
           {picker === "from"
             ? "Choose starting point"
@@ -128,25 +114,22 @@ export function RoutePanel({
         <div className="flex flex-col gap-3">
           <Button
             variant="outline"
-            onClick={handleUseCurrentLocation}
-            disabled={locating}
+            onClick={() => {
+              onUseCurrentLocation();
+              setPicker(null);
+            }}
             className="h-11 justify-start gap-2"
           >
             <LocateFixed className="h-4 w-4" />
-            {locating ? "Finding your location…" : "Use my current location"}
+            Use my current location
           </Button>
-          {locationError && (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {locationError}
-            </p>
-          )}
           <p className="text-xs uppercase tracking-wide text-gray-500">Or a saved place</p>
           <PlacePicker
             places={places}
             selectedId={from?.kind === "place" ? from.place.locationId : undefined}
             excludeId={to?.locationId}
             onSelect={(place) => {
-              onFromChange({ kind: "place", place });
+              onSelectFromPlace(place);
               setPicker(null);
             }}
           />
@@ -159,7 +142,7 @@ export function RoutePanel({
           selectedId={to?.locationId}
           excludeId={from?.kind === "place" ? from.place.locationId : undefined}
           onSelect={(place) => {
-            onToChange(place);
+            onSelectTo(place);
             setPicker(null);
           }}
         />
@@ -169,11 +152,7 @@ export function RoutePanel({
         <>
           <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
             <SummaryRow label="From" value={fromLabel} onClick={() => setPicker("from")} />
-            <SummaryRow
-              label="To"
-              value={to ? to.name : "Choose destination"}
-              onClick={() => setPicker("to")}
-            />
+            <SummaryRow label="To" value={to ? to.name : "Choose destination"} onClick={() => setPicker("to")} />
           </div>
 
           <div role="group" aria-label="Travel mode" className="grid grid-cols-3 gap-2">
@@ -195,11 +174,7 @@ export function RoutePanel({
             ))}
           </div>
 
-          <RouteResultView
-            hint={hint}
-            routeState={routeState}
-            accuracy={from?.kind === "current" ? from.accuracy : null}
-          />
+          <RouteResultView hint={hint} routeState={routeState} accuracy={accuracy} />
 
           <Button
             onClick={onStart}

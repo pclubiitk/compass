@@ -24,7 +24,7 @@ export default function MapsLayout({ children }: { children: React.ReactNode }) 
   const isLocationPage = pathname?.startsWith("/location");
   const isNoticeboardPage = pathname?.startsWith("/noticeboard");
   // Pages that render their own map. The shared map below is skipped on these.
-  const hasOwnMap = pathname === "/" || pathname === "/maps" || pathname === "/routing";
+  const hasOwnMap = pathname === "/" || pathname === "/maps";
 
   // Trigger drawer open globally when "Add Location" pressed
   useEffect(() => {
